@@ -1,0 +1,41 @@
+name: Laboratory 12 Blue-Green
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+      - uses: helm/kind-action@v1.15.1
+        with:
+          cluster_name: lab12
+          config: kind.yaml
+      - name: Build and load
+        run: |
+          docker build -t lab12:demo .
+          kind load docker-image lab12:demo --name lab12
+      - name: Blue and Green ready
+        run: |
+          kubectl apply -f k8s/
+          kubectl rollout status deployment/blue --timeout=120s
+          kubectl rollout status deployment/green --timeout=120s
+          kubectl get pods -L color
+          kubectl get service web -o wide
+          python3 switch.py ready
+      - name: Switch to Green
+        run: python3 switch.py green
+      - name: Smoke test
+        run: python3 switch.py smoke
+      - name: Rollback drill
+        run: python3 switch.py drill
+      - name: Diagnostics
+        if: failure()
+        run: |
+          kubectl get pods -o wide
+          kubectl describe service web
+          kubectl get events

@@ -1,0 +1,20 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: green}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: lab12, color: green}
+  template:
+    metadata:
+      labels: {app: lab12, color: green}
+    spec:
+      containers:
+        - name: api
+          image: lab12:demo
+          imagePullPolicy: Never
+          env:
+            - {name: VERSION, value: "green v2"}
+          readinessProbe:
+            httpGet: {path: /, port: 8000}
+            periodSeconds: 2
